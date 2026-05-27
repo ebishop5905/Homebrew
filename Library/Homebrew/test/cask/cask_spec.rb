@@ -744,6 +744,14 @@ RSpec.describe Cask::Cask, :cask do
       expect(JSON.pretty_generate(h["variations"])).to eq expected_sha256_variations_os.strip
     end
 
+    it "omits tags a cask intentionally doesn't define in on_system blocks" do
+      c = Cask::CaskLoader.load("on-linux-asymmetric")
+      h = c.to_hash_with_variations
+
+      expect(h["variations"]).to include(:x86_64_linux)
+      expect(h["variations"]).not_to include(:arm64_linux)
+    end
+
     # NOTE: The calls to `Cask.generating_hash!` and `Cask.generated_hash!`
     #       are not idempotent so they can only be used in one test.
     it "returns the correct hash placeholders" do

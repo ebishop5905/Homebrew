@@ -592,16 +592,20 @@ module Cask
                     !dsl!.depends_on_set_in_block? &&
                     macos_requirements.any? { |requirement| !requirement.allows?(bottle_tag.to_macos_version) }
 
-            Homebrew::SimulateSystem.with_tag(bottle_tag) do
-              refresh
+            begin
+              Homebrew::SimulateSystem.with_tag(bottle_tag) do
+                refresh
 
-              to_h.each do |key, value|
-                next if HASH_KEYS_TO_SKIP.include? key
-                next if value.to_s == hash[key].to_s
+                to_h.each do |key, value|
+                  next if HASH_KEYS_TO_SKIP.include? key
+                  next if value.to_s == hash[key].to_s
 
-                variations[bottle_tag.to_sym] ||= {}
-                variations[bottle_tag.to_sym][key] = value
+                  variations[bottle_tag.to_sym] ||= {}
+                  variations[bottle_tag.to_sym][key] = value
+                end
               end
+            rescue CaskInvalidError, CaskUnreadableError
+              # Skip OS/arch combinations the cask intentionally doesn't define.
             end
           end
         ensure
