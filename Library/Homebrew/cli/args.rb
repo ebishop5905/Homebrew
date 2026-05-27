@@ -126,6 +126,8 @@ module Homebrew
 
       sig { returns(T::Array[[Symbol, Symbol]]) }
       def os_arch_combinations
+        return OnSystem::BASE_OS_OPTIONS.product(OnSystem::ARCH_OPTIONS) if @table[:all_platforms?]
+
         skip_invalid_combinations = false
 
         oses = case (os_sym = @table[:os]&.to_sym)
