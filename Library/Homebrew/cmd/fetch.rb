@@ -25,6 +25,8 @@ module Homebrew
         flag   "--arch=",
                description: "Download for the given CPU architecture. " \
                             "(Pass `all` to download for all architectures.)"
+        switch "--all-platforms",
+               description: "Download each <cask> for every supported OS and CPU architecture combination."
         flag   "--bottle-tag=",
                description: "Download a bottle for given tag."
         switch "--HEAD",
@@ -65,6 +67,10 @@ module Homebrew
         conflicts "--formula", "--cask"
         conflicts "--os", "--bottle-tag"
         conflicts "--arch", "--bottle-tag"
+        conflicts "--all-platforms", "--os"
+        conflicts "--all-platforms", "--arch"
+        conflicts "--all-platforms", "--bottle-tag"
+        conflicts "--all-platforms", "--formula"
 
         named_args [:formula, :cask], min: 1
       end
@@ -160,9 +166,13 @@ module Homebrew
 
             os_arch_combinations.each do |os, arch|
               SimulateSystem.with(os:, arch:) do
-                cask = Cask::CaskLoader.load(ref)
+                loaded_cask = begin
+                  Cask::CaskLoader.load(ref)
+                rescue Cask::CaskInvalidError, Cask::CaskUnreadableError
+                  raise unless cask.on_system_blocks_exist?
+                end
 
-                if cask.url.nil? || cask.sha256.nil?
+                if loaded_cask.nil? || loaded_cask.url.nil? || loaded_cask.sha256.nil?
                   opoo "Cask #{cask} is not supported on os #{os} and arch #{arch}"
                   next
                 end
@@ -171,7 +181,7 @@ module Homebrew
                 quarantine = true if quarantine.nil?
 
                 download = Cask::Download.new(
-                  cask,
+                  loaded_cask,
                   quarantine:,
                   require_sha: Homebrew::EnvConfig.cask_opts_require_sha?,
                 )

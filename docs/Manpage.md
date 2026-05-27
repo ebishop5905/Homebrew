@@ -993,6 +993,11 @@ binaries for *`cask`*s. For files, also print SHA-256 checksums.
 : Download for the given CPU architecture. (Pass `all` to download for all
   architectures.)
 
+`--all-platforms`
+
+: Download each *`cask`* for every supported OS and CPU architecture
+  combination.
+
 `--bottle-tag`
 
 : Download a bottle for given tag.
